@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OLEUM Barcode Scanner</title>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<style>
+body {
+  background: #F5F4F0;
+  color: #29343A;
+  font-family: Pretendard, sans-serif;
+  max-width: 480px;
+  margin: 40px auto;
+  padding: 20px;
+  text-align: center;
+}
+.brand {
+  font-size: 12px;
+  letter-spacing: 2px;
+}
+h1 {
+  font-size: 24px;
+  font-weight: 600;
+}
+button {
+  width: 100%;
+  padding: 16px;
+  margin: 8px 0;
+  border: 0;
+  border-radius: 6px;
+  background: #29343A;
+  color: white;
+  font-size: 16px;
+  cursor: pointer;
+}
+#reader {
+  width: 100%;
+  margin-top: 20px;
+}
+#result {
+  padding: 20px;
+  overflow-wrap: anywhere;
+}
+</style>
+</head>
+<body>
+
+<div class="brand">OLEUM ENGLISH ACADEMY</div>
+<h1>교재 바코드 스캔</h1>
+<p>교재 뒷면의 ISBN 바코드를 스캔해 주세요.</p>
+
+<button id="start" onclick="startScan()">바코드 스캔 시작</button>
+<button id="stop" onclick="stopScan()" hidden>스캔 종료</button>
+
+<div id="reader"></div>
+<div id="result">스캔 대기 중</div>
+
+<script>
+let scanner = null;
+let busy = false;
+
+async function startScan() {
+  if (scanner || busy) return;
+  busy = true;
+  const result = document.getElementById('result');
+  try {
+    scanner = new Html5Qrcode('reader', {
+      formatsToSupport: [
+        Html5QrcodeSupportedFormats.EAN_13
+      ]
+    });
+
+    await scanner.start(
+      { facingMode: 'environment' },
+      {
+        fps: 10,
+        qrbox: { width: 240, height: 120 }
+      },
+      async function(text) {
+        if (busy || !/^97[89]\d{10}$/.test(text)) return;
+        result.textContent = '인식 성공: ' + text;
+        await stopScan();
+      },
+      function() {}
+    );
+
+    document.getElementById('start').hidden = true;
+    document.getElementById('stop').hidden = false;
+    result.textContent = '바코드를 화면에 맞춰 주세요.';
+  } catch (error) {
+    result.textContent = '카메라 오류: ' + String(error);
+    scanner = null;
+  } finally {
+    busy = false;
+  }
+}
+
+async function stopScan() {
+  if (!scanner || busy) return;
+  busy = true;
+  try {
+    await scanner.stop();
+    scanner.clear();
+    scanner = null;
+    document.getElementById('start').hidden = false;
+    document.getElementById('stop').hidden = true;
+  } catch (error) {
+    document.getElementById('result').textContent =
+      '종료 오류: ' + String(error);
+  } finally {
+    busy = false;
+  }
+}
+</script>
+
+</body>
+</html>
