@@ -81,6 +81,14 @@ async function startScan() {
         if (busy || !/^97[89]\d{10}$/.test(text)) return;
         result.textContent = '인식 성공: ' + text;
         await stopScan();
+
+if (window.opener && !window.opener.closed) {
+  window.opener.postMessage({
+    type: 'OLEUM_BARCODE',
+    isbn: text
+  }, '*');
+  window.close();
+}
       },
       function() {}
     );
